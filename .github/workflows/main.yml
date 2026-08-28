@@ -1,0 +1,309 @@
+name: Build JOYCE DESIGN PROD V2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create Android project
+        shell: bash
+        run: |
+          set -e
+          mkdir -p app/src/main/java/com/joycedesignprod
+          mkdir -p app/src/main/res/values
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "JOYCE_DESIGN_PROD"
+          include(":app")
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id "com.android.application" version "8.6.1" apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id "com.android.application"
+          }
+
+          android {
+              namespace "com.joycedesignprod"
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId "com.joycedesignprod"
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 2
+                  versionName "2.0"
+              }
+          }
+          EOF
+
+          cat > app/src/main/res/values/colors.xml <<'EOF'
+          <resources>
+              <color name="black">#080611</color>
+              <color name="white">#FFFFFF</color>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/values/themes.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:windowActionModeOverlay">true</item>
+                  <item name="android:statusBarColor">#080611</item>
+                  <item name="android:navigationBarColor">#080611</item>
+                  <item name="android:windowLightStatusBar">false</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@style/AppTheme"
+                  android:label="JOYCE DESIGN PROD"
+                  android:allowBackup="true"
+                  android:supportsRtl="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:screenOrientation="portrait"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/joycedesignprod/MainActivity.java <<'EOF'
+          package com.joycedesignprod;
+
+          import android.app.*;
+          import android.os.*;
+          import android.content.*;
+          import android.graphics.Color;
+          import android.graphics.drawable.GradientDrawable;
+          import android.view.*;
+          import android.view.inputmethod.InputMethodManager;
+          import android.widget.*;
+          import java.text.*;
+          import java.util.*;
+
+          public class MainActivity extends Activity {
+              final int BG=Color.rgb(8,6,17), CARD=Color.rgb(20,16,35), WHITE=Color.WHITE;
+              final int GOLD=Color.rgb(255,211,78), PURPLE=Color.rgb(100,24,216);
+              final int GREEN=Color.rgb(22,170,85), RED=Color.rgb(225,45,70), BLUE=Color.rgb(30,105,210);
+              LinearLayout root, content, bottom;
+              android.content.SharedPreferences prefs;
+              ArrayList<String> revenues=new ArrayList<>(), expenses=new ArrayList<>();
+              ArrayList<String> places=new ArrayList<>(), goals=new ArrayList<>(), tasks=new ArrayList<>();
+              ArrayList<String> clients=new ArrayList<>();
+              String current="Accueil";
+
+              @Override public void onCreate(Bundle b){
+                  super.onCreate(b);
+                  prefs=getSharedPreferences("joyce",0);
+                  load();
+                  show("Accueil");
+              }
+
+              void load(){
+                  loadList(revenues,"revenues"); loadList(expenses,"expenses");
+                  loadList(places,"places"); loadList(goals,"goals"); loadList(tasks,"tasks"); loadList(clients,"clients");
+                  if(revenues.isEmpty()){revenues.add("David|Design affiche|200");revenues.add("MT|Logo|150");revenues.add("Sarah|Retouche photo|100");}
+                  if(expenses.isEmpty()){expenses.add("Transport|Taxi|10");expenses.add("Nourriture|Restaurant|25");expenses.add("Internet|Forfait|15");}
+              }
+              void loadList(ArrayList<String> a,String k){
+                  String s=prefs.getString(k,"");
+                  if(!s.isEmpty()) a.addAll(Arrays.asList(s.split("\\n",-1)));
+              }
+              void saveList(ArrayList<String> a,String k){
+                  StringBuilder s=new StringBuilder();
+                  for(String x:a){if(s.length()>0)s.append("\n");s.append(x);}
+                  prefs.edit().putString(k,s.toString()).apply();
+              }
+
+              GradientDrawable bg(int color,float r){
+                  GradientDrawable g=new GradientDrawable(); g.setColor(color); g.setCornerRadius(r); return g;
+              }
+              TextView tv(String s,float size,int color){
+                  TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+                  t.setPadding(16,10,16,10); return t;
+              }
+              TextView title(String s){
+                  TextView t=tv(s,24,WHITE); t.setTypeface(null,1); t.setPadding(4,10,4,16); return t;
+              }
+              Button btn(String s){
+                  Button b=new Button(this); b.setText(s); b.setTextColor(WHITE); b.setTextSize(14);
+                  b.setAllCaps(false); b.setBackground(bg(PURPLE,28)); b.setPadding(10,4,10,4); return b;
+              }
+              LinearLayout card(){
+                  LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
+                  l.setPadding(8,8,8,8); l.setBackground(bg(CARD,28));
+                  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.setMargins(0,6,0,6); l.setLayoutParams(p);
+                  return l;
+              }
+              void show(String page){
+                  current=page;
+                  root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
+                  LinearLayout head=new LinearLayout(this); head.setGravity(Gravity.CENTER_VERTICAL);
+                  TextView menu=tv("☰",28,WHITE); head.addView(menu,new LinearLayout.LayoutParams(58,70));
+                  TextView h=tv("JOYCE DESIGN PROD",18,GOLD); h.setTypeface(null,1); head.addView(h,new LinearLayout.LayoutParams(0,70,1));
+                  TextView bell=tv("🔔",22,WHITE); head.addView(bell,new LinearLayout.LayoutParams(58,70));
+                  root.addView(head);
+                  ScrollView scroll=new ScrollView(this);
+                  content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(16,4,16,18);
+                  scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+                  buildPage(page);
+                  makeBottom();
+                  setContentView(root);
+              }
+              void buildPage(String page){
+                  if(page.equals("Accueil")) dashboard();
+                  else if(page.equals("Revenus")) listPage("Revenus",revenues,GREEN,"revenues");
+                  else if(page.equals("Dépenses")) listPage("Dépenses",expenses,RED,"expenses");
+                  else if(page.equals("Places")) simpleList("Places à visiter",places,"places","📍");
+                  else if(page.equals("Objectifs")) simpleList("Objectifs du mois",goals,"goals","🎯");
+                  else if(page.equals("Tâches")) simpleList("Tâches",tasks,"tasks","✓");
+                  else if(page.equals("Clients")) simpleList("Clients / Travaux",clients,"clients","👥");
+                  else if(page.equals("Bilan")) report();
+                  else if(page.equals("Plus")) more();
+              }
+
+              double sum(ArrayList<String> a){
+                  double x=0; for(String s:a){String[] p=s.split("\\|"); if(p.length>=3) try{x+=Double.parseDouble(p[2]);}catch(Exception e){}}
+                  return x;
+              }
+              String money(double x){return String.format(Locale.US,"$ %.2f",x).replace('.',',');}
+
+              void dashboard(){
+                  content.addView(title("Tableau de bord"));
+                  LinearLayout welcome=card(); TextView w=tv("Bonjour Joyce !",20,GOLD); w.setTypeface(null,1);
+                  welcome.addView(w); welcome.addView(tv("Bienvenue dans JOYCE DESIGN PROD\nOrganise ta vie, réalise tes rêves !",15,WHITE)); content.addView(welcome);
+                  double r=sum(revenues), e=sum(expenses), save=prefs.getFloat("savings",200f), sol=r-e-save;
+                  addMetric("💰 Revenus",money(r),GREEN); addMetric("💳 Dépenses",money(e),RED);
+                  addMetric("🐷 Épargne",money(save),PURPLE); addMetric("💵 Solde restant",money(sol),BLUE);
+                  LinearLayout c=card(); c.addView(tv("Résumé du mois",19,WHITE));
+                  c.addView(tv("Nombre de revenus     "+revenues.size(),15,WHITE));
+                  c.addView(tv("Nombre de dépenses    "+expenses.size(),15,WHITE));
+                  c.addView(tv("Places à visiter        "+places.size(),15,WHITE));
+                  c.addView(tv("Objectifs réalisés      "+goals.size(),15,WHITE));
+                  c.addView(tv("Tâches restantes        "+tasks.size(),15,WHITE)); content.addView(c);
+              }
+              void addMetric(String a,String b,int color){
+                  LinearLayout c=card(); c.setBackground(bg(color,24));
+                  TextView t=tv(a+"\n"+b,18,WHITE); t.setTypeface(null,1); c.addView(t);
+                  content.addView(c);
+              }
+
+              void listPage(String name,ArrayList<String> list,int color,String key){
+                  content.addView(title(name));
+                  LinearLayout top=card(); top.setBackground(bg(color,25)); top.addView(tv("Total "+name.toLowerCase()+"\n"+money(sum(list)),20,WHITE)); content.addView(top);
+                  Button add=btn("＋ Ajouter "+name.substring(0,name.length()-1).toLowerCase()); add.setOnClickListener(v->addMoneyDialog(list,key,name)); content.addView(add);
+                  if(list.isEmpty()) content.addView(tv("Aucune donnée pour le moment.",16,WHITE));
+                  for(int i=0;i<list.size();i++){final int idx=i; String[] p=list.get(i).split("\\|");
+                      LinearLayout c=card(); c.addView(tv((p.length>0?p[0]:"Client")+"\n"+(p.length>1?p[1]:"")+"\n"+(p.length>2?money(parse(p[2])):""),16,WHITE));
+                      Button del=btn("Supprimer"); del.setOnClickListener(v->{list.remove(idx);saveList(list,key);show(name);}); c.addView(del); content.addView(c);
+                  }
+              }
+              double parse(String s){try{return Double.parseDouble(s);}catch(Exception e){return 0;}}
+              void addMoneyDialog(ArrayList<String> list,String key,String name){
+                  LinearLayout f=new LinearLayout(this); f.setOrientation(LinearLayout.VERTICAL); f.setPadding(20,5,20,5);
+                  EditText a=new EditText(this); a.setHint("Nom / Client"); a.setTextColor(WHITE); a.setHintTextColor(Color.LTGRAY);
+                  EditText d=new EditText(this); d.setHint("Description"); d.setTextColor(WHITE); d.setHintTextColor(Color.LTGRAY);
+                  EditText m=new EditText(this); m.setHint("Montant"); m.setInputType(2|8192); m.setTextColor(WHITE); m.setHintTextColor(Color.LTGRAY);
+                  f.addView(a);f.addView(d);f.addView(m);
+                  new AlertDialog.Builder(this).setTitle("Ajouter").setView(f).setNegativeButton("Annuler",null)
+                    .setPositiveButton("Enregistrer",(x,w)->{if(a.getText().length()>0&&m.getText().length()>0){list.add(a.getText()+"|"+d.getText()+"|"+m.getText());saveList(list,key);show(name);}}).show();
+              }
+
+              void simpleList(String name,ArrayList<String> list,String key,String icon){
+                  content.addView(title(name)); Button add=btn("＋ Ajouter"); add.setOnClickListener(v->textDialog(list,key,name,"Nouvel élément")); content.addView(add);
+                  for(int i=0;i<list.size();i++){final int idx=i; LinearLayout c=card(); c.addView(tv(icon+"  "+list.get(i),17,WHITE)); Button del=btn("Supprimer"); del.setOnClickListener(v->{list.remove(idx);saveList(list,key);show(name);}); c.addView(del); content.addView(c);}
+                  if(list.isEmpty()) content.addView(tv("Aucun élément. Appuie sur Ajouter pour commencer.",16,WHITE));
+              }
+              void textDialog(ArrayList<String> list,String key,String page,String hint){
+                  EditText e=new EditText(this); e.setHint(hint); e.setTextColor(WHITE); e.setHintTextColor(Color.LTGRAY);
+                  new AlertDialog.Builder(this).setTitle("Ajouter").setView(e).setNegativeButton("Annuler",null)
+                  .setPositiveButton("Enregistrer",(d,w)->{if(e.getText().length()>0){list.add(e.getText().toString());saveList(list,key);show(page);}}).show();
+              }
+
+              void report(){
+                  content.addView(title("Bilan mensuel"));
+                  double r=sum(revenues),e=sum(expenses),s=prefs.getFloat("savings",200f);
+                  LinearLayout c=card(); c.addView(tv("Mai 2026",20,GOLD));
+                  c.addView(tv("Total revenus       "+money(r),16,WHITE));
+                  c.addView(tv("Total dépenses      "+money(e),16,WHITE));
+                  c.addView(tv("Total épargne       "+money(s),16,WHITE));
+                  c.addView(tv("Solde restant       "+money(r-e-s),20,GOLD)); content.addView(c);
+                  Button export=btn("📄 Exporter le bilan (PDF)"); export.setOnClickListener(v->Toast.makeText(this,"Export PDF disponible dans la prochaine version.",Toast.LENGTH_LONG).show()); content.addView(export);
+              }
+
+              void more(){
+                  content.addView(title("Plus"));
+                  String[] items={"📍 Places à visiter","🎯 Objectifs","✓ Tâches","📅 Planning","👥 Clients / Travaux","📊 Bilan mensuel","⚙ Paramètres","🔐 Sauvegarde","ℹ À propos"};
+                  for(String s:items){Button b=btn(s); b.setTextSize(16); b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+                    b.setOnClickListener(v->{if(s.contains("Places"))show("Places"); else if(s.contains("Objectifs"))show("Objectifs"); else if(s.contains("Tâches"))show("Tâches"); else if(s.contains("Clients"))show("Clients"); else if(s.contains("Bilan"))show("Bilan"); else if(s.contains("Paramètres"))settings(); else Toast.makeText(this,s+" sera configuré dans la prochaine étape.",Toast.LENGTH_SHORT).show();}); content.addView(b);
+                  }
+              }
+              void settings(){
+                  content.removeAllViews(); content.addView(title("Paramètres"));
+                  Button reset=btn("🗑 Réinitialiser les données"); reset.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Attention").setMessage("Supprimer toutes les données ?").setNegativeButton("Annuler",null).setPositiveButton("Supprimer",(d,w)->{prefs.edit().clear().apply();revenues.clear();expenses.clear();places.clear();goals.clear();tasks.clear();clients.clear();load();show("Accueil");}).show()); content.addView(reset);
+                  Button back=btn("← Retour"); back.setOnClickListener(v->show("Plus")); content.addView(back);
+              }
+
+              void makeBottom(){
+                  bottom=new LinearLayout(this); bottom.setGravity(Gravity.CENTER); bottom.setBackgroundColor(Color.rgb(15,11,27));
+                  String[] nav={"⌂\nAccueil","💰\nRevenus","💳\nDépenses","☰\nPlus"};
+                  for(String n:nav){Button b=btn(n); b.setTextSize(12); b.setBackgroundColor(Color.TRANSPARENT); bottom.addView(b,new LinearLayout.LayoutParams(0,70,1));
+                    b.setOnClickListener(v->{if(n.contains("Accueil"))show("Accueil");else if(n.contains("Revenus"))show("Revenus");else if(n.contains("Dépenses"))show("Dépenses");else show("Plus");});}
+                  root.addView(bottom);
+              }
+          }
+          EOF
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build real APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JOYCE_DESIGN_PROD_V2
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
